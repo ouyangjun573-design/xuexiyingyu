@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>单词记忆法 · 单词记忆小程序</title>
+<style>
+:root {
+    --bg: #FFF8E7;
+    --card-bg: #FFFFFF;
+    --primary: #FF6B6B;
+    --secondary: #4ECDC4;
+    --accent: #FFE66D;
+    --purple: #A29BFE;
+    --green: #55EFC4;
+    --orange: #FDCB6E;
+    --pink: #FD79A8;
+    --blue: #74B9FF;
+    --text: #2D3436;
+    --text-light: #636E72;
+    --border: #DFE6E9;
+    --input-bg: #FFFDF5;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+    --shadow-hover: 0 8px 30px rgba(0,0,0,0.12);
+    --radius: 20px;
+    --radius-sm: 12px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+    background: var(--bg);
+    background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,107,107,0.08) 0%, transparent 50%),
+        radial-gradient(circle at 90% 80%, rgba(78,205,196,0.08) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(162,155,254,0.05) 0%, transparent 60%);
+    min-height: 100vh;
+    color: var(--text);
+    padding: 10px 12px 20px;
+    -webkit-tap-highlight-color: transparent;
+}
+body::before, body::after {
+    content:''; position:fixed; border-radius:50%; pointer-events:none; z-index:0;
+}
+body::before {
+    top:-80px; left:-80px; width:200px; height:200px;
+    background:radial-gradient(circle, rgba(255,230,109,0.3) 0%, transparent 70%);
+}
+body::after {
+    bottom:-60px; right:-60px; width:160px; height:160px;
+    background:radial-gradient(circle, rgba(253,121,168,0.25) 0%, transparent 70%);
+}
+.container { max-width:760px; margin:0 auto; position:relative; z-index:1; }
+.header { text-align:center; padding:20px 10px 6px; }
+.header .title-icon { font-size:44px; display:block; margin-bottom:6px; animation:bounce 2s infinite; }
+@keyframes bounce {
+    0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)}
+}
+.header h1 {
+    font-size:26px; font-weight:800;
+    background:linear-gradient(135deg,var(--primary),var(--pink),var(--purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    margin-bottom:4px; letter-spacing:1px;
+}
+.header .subtitle { font-size:13px; color:var(--text-light); font-weight:500; }
+.header .subtitle .badge {
+    display:inline-block; background:var(--accent); color:#6D5A00;
+    padding:2px 10px; border-radius:20px; font-size:12px; font-weight:600; margin:0 3px;
+}
+.input-section {
+    background:var(--card-bg); border-radius:var(--radius); padding:20px 18px;
+    margin:14px 0; box-shadow:var(--shadow); position:relative;
+    border:2px solid transparent; background-clip:padding-box;
+}
+.input-section::before {
+    content:''; position:absolute; inset:-2px; border-radius:calc(var(--radius)+2px);
+    background:linear-gradient(135deg,var(--primary),var(--secondary),var(--purple),var(--pink));
+    z-index:-1; opacity:0.5;
+}
+.input-group { display:flex; gap:8px; align-items:center; }
+.input-group input {
+    flex:1; padding:14px 16px; font-size:20px; font-weight:600;
+    border:2px solid var(--border); border-radius:var(--radius-sm);
+    background:var(--input-bg); color:var(--text); outline:none;
+    transition:all 0.3s; font-family:inherit; letter-spacing:2px;
+    -webkit-appearance:none;
+}
+.input-group input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(255,107,107,0.15); }
+.input-group input::placeholder { color:#B2BEC3; letter-spacing:1px; font-size:16px; font-weight:400; }
+.btn {
+    padding:14px 22px; font-size:16px; font-weight:700; border:none;
+    border-radius:var(--radius-sm); cursor:pointer; transition:all 0.25s;
+    font-family:inherit; letter-spacing:1px; white-space:nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+.btn-primary {
+    background:var(--primary); color:white;
+    box-shadow:0 4px 15px rgba(255,107,107,0.35); font-size:18px;
+}
+.btn-primary:active { transform:scale(0.97); background:#FF5252; }
+.btn-secondary {
+    background:var(--secondary); color:white;
+    box-shadow:0 3px 10px rgba(78,205,196,0.3); font-size:14px; padding:10px 16px;
+}
+.btn-secondary:active { transform:scale(0.97); background:#3DBDB5; }
+.example-words { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+.example-words .tag {
+    padding:5px 12px; background:var(--accent); border-radius:20px;
+    font-size:13px; cursor:pointer; font-weight:600; color:#6D5A00;
+    transition:all 0.2s; border:2px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+}
+.example-words .tag:active { background:#FFD93D; border-color:#F0C000; transform:scale(0.96); }
+.loading { display:none; text-align:center; padding:30px; }
+.loading.active { display:block; }
+.spinner {
+    display:inline-block; width:40px; height:40px;
+    border:4px solid var(--border); border-top-color:var(--primary);
+    border-radius:50%; animation:spin 0.8s linear infinite;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+.loading p { margin-top:10px; font-size:15px; color:var(--text-light); }
+.results-section { display:none; padding-bottom:10px; }
+.results-section.active { display:block; }
+.result-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px; flex-wrap:wrap; gap:8px;
+}
+.result-header h2 { font-size:18px; color:var(--text); }
+.result-header .word-display {
+    font-size:30px; font-weight:800; color:var(--primary); letter-spacing:4px;
+}
+.score-ring {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:50px; height:50px; border-radius:50%; font-weight:800; font-size:16px;
+    color:white; background:var(--primary); flex-shrink:0;
+}
+.method-switcher { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.method-switcher .method-btn {
+    padding:8px 14px; border-radius:22px; border:2px solid var(--border);
+    background:white; cursor:pointer; font-size:13px; font-weight:600;
+    transition:all 0.25s; font-family:inherit; color:var(--text-light);
+    -webkit-tap-highlight-color: transparent;
+}
+.method-switcher .method-btn.active {
+    background:var(--secondary); color:white; border-color:var(--secondary);
+    box-shadow:0 2px 10px rgba(78,205,196,0.3);
+}
+.method-switcher .method-btn.best { border-color:var(--primary); color:var(--primary); position:relative; }
+.method-switcher .method-btn.best::after {
+    content:'最优'; position:absolute; top:-8px; right:-6px; background:var(--primary);
+    color:white; font-size:10px; padding:1px 6px; border-radius:8px; font-weight:700;
+}
+.result-card {
+    background:var(--card-bg); border-radius:var(--radius); padding:20px 18px;
+    box-shadow:var(--shadow); margin-bottom:12px; border-left:5px solid var(--secondary);
+    transition:all 0.3s;
+}
+.result-card.best-card { border-left-color:var(--primary); box-shadow:var(--shadow-hover); }
+.result-card .method-badge {
+    display:inline-block; padding:5px 14px; border-radius:20px;
+    font-size:13px; font-weight:700; margin-bottom:12px;
+}
+.badge-compound{background:#E8F8F5;color:#0E6655}
+.badge-affix{background:#EBF5FB;color:#21618C}
+.badge-phonic{background:#FEF9E7;color:#7D6608}
+.badge-letter_code{background:#F5EEF8;color:#6C3483}
+.badge-palace{background:#FDEDEC;color:#922B21}
+.split-display {
+    background:#F8F9FA; border-radius:var(--radius-sm); padding:14px;
+    margin:12px 0; display:flex; flex-wrap:wrap; gap:6px;
+    align-items:center; justify-content:center; font-size:15px;
+}
+.split-display .split-part {
+    background:white; padding:6px 12px; border-radius:8px;
+    font-weight:700; color:var(--primary); border:2px dashed var(--border);
+    font-size:15px; letter-spacing:1px;
+}
+.split-display .split-plus { font-size:20px; color:var(--text-light); font-weight:700; }
+.split-display .split-equals { font-size:20px; color:var(--secondary); font-weight:700; }
+.story-box {
+    background:linear-gradient(135deg,#FFF9E6,#FFF3E0); border-radius:var(--radius-sm);
+    padding:16px; margin:12px 0; border:2px solid #FFE0B2;
+}
+.story-box h4 { font-size:15px; color:#E65100; margin-bottom:6px; }
+.story-box p { font-size:15px; line-height:1.7; color:#5D4037; }
+.mnemonic-box {
+    background:linear-gradient(135deg,#E8F5E9,#E0F2F1); border-radius:var(--radius-sm);
+    padding:16px; margin:12px 0; border:2px solid #A5D6A7;
+}
+.mnemonic-box h4 { font-size:15px; color:#1B5E20; margin-bottom:6px; }
+.mnemonic-box p { font-size:15px; font-weight:700; color:#2E7D32; letter-spacing:1px; }
+.detail-list { margin-top:10px; }
+.detail-list .detail-item {
+    display:inline-flex; align-items:center; gap:4px; background:#F0F0FF;
+    padding:4px 10px; border-radius:8px; margin:3px; font-size:13px; color:#444;
+}
+.detail-item .letter-key { font-weight:800; color:var(--purple); font-size:15px; }
+.detail-item .letter-val { color:var(--text); }
+.empty-state { text-align:center; padding:40px 20px; color:var(--text-light); }
+.empty-state .empty-icon { font-size:52px; display:block; margin-bottom:12px; opacity:0.5; }
+.empty-state p { font-size:16px; line-height:1.6; }
+.error-msg {
+    background:#FFF0F0; border:2px solid #FFCDD2; border-radius:var(--radius-sm);
+    padding:14px; color:#C62828; text-align:center; margin:12px 0; font-weight:600;
+    font-size:14px;
+}
+.footer { text-align:center; padding:20px 10px; color:var(--text-light); font-size:12px; }
+@media(min-width:601px){
+    .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 25px rgba(255,107,107,0.45); background:#FF5252; }
+    .btn-secondary:hover { transform:translateY(-1px); background:#3DBDB5; }
+    .method-switcher .method-btn:hover { border-color:var(--secondary); color:var(--secondary); }
+    .example-words .tag:hover { background:#FFD93D; border-color:#F0C000; transform:scale(1.05); }
+}
+@media(max-width:600px){
+    body { padding:8px 6px 16px; }
+    .header { padding:14px 6px 4px; }
+    .header h1 { font-size:22px; }
+    .header .title-icon { font-size:38px; }
+    .input-section { padding:14px 12px; margin:10px 0; border-radius:16px; }
+    .input-group { gap:6px; }
+    .input-group input { padding:12px 14px; font-size:18px; letter-spacing:1px; }
+    .btn-primary { font-size:16px; padding:12px 16px; }
+    .btn-secondary { font-size:13px; padding:8px 12px; }
+    .example-words .tag { font-size:11px; padding:4px 10px; }
+    .result-header h2 { font-size:16px; }
+    .result-header .word-display { font-size:26px; letter-spacing:3px; }
+    .result-card { padding:16px 14px; border-radius:16px; }
+    .split-display { padding:10px; font-size:13px; }
+    .split-display .split-part { font-size:13px; padding:5px 10px; }
+    .split-display .split-plus, .split-display .split-equals { font-size:18px; }
+    .story-box p, .mnemonic-box p { font-size:14px; }
+    .method-switcher .method-btn { font-size:12px; padding:6px 10px; border-radius:18px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+    <span class="title-icon">🧠</span>
+    <h1>单词记忆法 · 单词记忆小程序</h1>
+    <p class="subtitle">
+        <span class="badge">拼图法</span><span class="badge">搭积木法</span><span class="badge">拼音法</span><span class="badge">编码法</span><span class="badge">宫殿法</span> 轻松记单词
+    </p>
+</div>
+
+<div class="input-section">
+    <div class="input-group">
+        <input type="text" id="wordInput" placeholder="输入英文单词，如 strawberry" autocomplete="off" maxlength="30">
+        <button class="btn btn-primary" onclick="analyzeWord()">开始记忆</button>
+    </div>
+    <div class="example-words">
+        <span style="font-size:12px;color:var(--text-light);margin-right:4px;">试试：</span>
+        <span class="tag" onclick="quick('strawberry')">strawberry</span>
+        <span class="tag" onclick="quick('international')">international</span>
+        <span class="tag" onclick="quick('beautiful')">beautiful</span>
+        <span class="tag" onclick="quick('elephant')">elephant</span>
+        <span class="tag" onclick="quick('teacher')">teacher</span>
+        <span class="tag" onclick="quick('basketball')">basketball</span>
+        <span class="tag" onclick="quick('vegetable')">vegetable</span>
+        <span class="tag" onclick="quick('hospital')">hospital</span>
+    </div>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><p>正在用五种方法分析...</p></div>
+<div class="error-msg" id="errorMsg" style="display:none;"></div>
+
+<div class="results-section" id="resultsSection">
+    <div class="result-header">
+        <h2>记忆结果</h2>
+        <span class="word-display" id="resultWord"></span>
+    </div>
+    <div class="method-switcher" id="methodSwitcher"></div>
+    <div id="resultCard"></div>
+</div>
+
+<div class="empty-state" id="emptyState">
+    <span class="empty-icon">📖</span>
+    <p>在上面输入一个英文单词<br>单词记忆法帮你轻松记住它！</p>
+</div>
+
+<div class="footer">基于高效记忆法 · 专为小学生（三年级 & 五年级）设计 · 纯前端版</div>
+
+</div>
+
+<script>
+// ============================================================
+// 知识库
+// ============================================================
+const LETTER_CODE = {
+    a:"苹果",b:"笔",c:"月亮",d:"笛子",e:"鹅",
+    f:"斧头",g:"鸽子",h:"靠背椅",i:"蜡烛",j:"鱼钩",
+    k:"机关枪",l:"棍子",m:"麦当劳",n:"门",o:"鸡蛋",
+    p:"皮球",q:"企鹅",r:"小草",s:"蛇",t:"伞",
+    u:"水杯",v:"漏斗",w:"皇冠",x:"剪刀",y:"衣叉",z:"鸭子"
+};
+
+const LETTER_COMBO_CODE = {
+    ab:"阿宝",ag:"阿哥",ap:"阿婆",ar:"爱人",
+    br:"病人",ch:"吃",cl:"长裤",cr:"超人",
+    gr:"工人",ma:"妈妈",ng:"南瓜",pr:"仆人",
+    ry:"人鱼",sh:"双头蛇",sp:"石片",st:"石头",
+    su:"熟人",th:"桃花",tr:"铁人",ty:"太阳",
+    vi:"维生素",wn:"蜗牛"
+};
+
+const COMPOUND_WORDS = {
+    watermelon:  ["water(水) + melon(瓜)","水最多的瓜→西瓜"],
+    blackboard:  ["black(黑) + board(板)","黑色的板子→黑板"],
+    football:    ["foot(脚) + ball(球)","用脚踢的球→足球"],
+    bedroom:     ["bed(床) + room(房间)","有床的房间→卧室"],
+    notebook:    ["note(笔记) + book(书)","记笔记的书→笔记本"],
+    rainbow:     ["rain(雨) + bow(弓)","雨后天上出现的弓形→彩虹"],
+    sunflower:   ["sun(太阳) + flower(花)","向着太阳的花→向日葵"],
+    butterfly:   ["butter(黄油) + fly(飞)","黄油一样颜色、会飞的东西→蝴蝶"],
+    classroom:   ["class(班级) + room(房间)","班级的房间→教室"],
+    milkman:     ["milk(牛奶) + man(人)","送牛奶的人"],
+    pencilbox:   ["pencil(铅笔) + box(盒子)","装铅笔的盒子"],
+    newspaper:   ["news(新闻) + paper(纸)","新闻纸→报纸"],
+    understand:  ["under(下面) + stand(站)","站在下面才能真正理解"],
+    homework:    ["home(家) + work(工作)","在家做的工作→家庭作业"],
+    basketball:  ["basket(篮子) + ball(球)","往篮子里投的球→篮球"],
+    cupboard:    ["cup(杯子) + board(板)","放杯子的板→碗柜"],
+    doorbell:    ["door(门) + bell(铃)","门上的铃→门铃"],
+    earring:     ["ear(耳朵) + ring(环)","耳朵上的环→耳环"],
+    fireplace:   ["fire(火) + place(地方)","生火的地方→壁炉"],
+    goldfish:    ["gold(金色) + fish(鱼)","金色的鱼→金鱼"],
+    handbag:     ["hand(手) + bag(包)","手提的包→手提包"],
+    jellyfish:   ["jelly(果冻) + fish(鱼)","果冻一样的鱼→水母"],
+    keyboard:    ["key(键) + board(板)","带键的板→键盘"],
+    lipstick:    ["lip(嘴唇) + stick(棍)","嘴唇上的棍→口红"],
+    moonlight:   ["moon(月亮) + light(光)","月亮的光→月光"],
+    pancake:     ["pan(平底锅) + cake(蛋糕)","平底锅做的蛋糕→薄饼"],
+    raincoat:    ["rain(雨) + coat(外套)","雨天的外套→雨衣"],
+    snowman:     ["snow(雪) + man(人)","雪堆的人→雪人"],
+    starfish:    ["star(星星) + fish(鱼)","星星形状的鱼→海星"],
+    toothbrush:  ["tooth(牙齿) + brush(刷子)","刷牙齿的刷子→牙刷"],
+    toothpaste:  ["tooth(牙齿) + paste(膏)","刷牙的膏→牙膏"],
+    waterfall:   ["water(水) + fall(落下)","水落下来的地方→瀑布"],
+    wheelchair:  ["wheel(轮子) + chair(椅子)","有轮子的椅子→轮椅"],
+    blueberry:   ["blue(蓝色) + berry(浆果)","蓝色的浆果→蓝莓"],
+    strawberry:  ["straw(稻草) + berry(浆果)","稻草上的浆果→草莓"],
+    blackberry:  ["black(黑色) + berry(浆果)","黑色的浆果→黑莓"],
+    crossword:   ["cross(交叉) + word(字)","交叉的字→填字游戏"],
+    daydream:    ["day(白天) + dream(梦)","白天做的梦→白日梦"],
+    eyesight:    ["eye(眼睛) + sight(视力)","眼睛的视力→视力"],
+    fingernail:  ["finger(手指) + nail(指甲)","手指的指甲→指甲"],
+    fisherman:   ["fisher(捕鱼人) + man(人)","捕鱼的人→渔夫"],
+    footprint:   ["foot(脚) + print(印)","脚的印→脚印"],
+    grapefruit:  ["grape(葡萄) + fruit(水果)","葡萄一样大的水果→西柚"],
+    haircut:     ["hair(头发) + cut(剪)","剪头发→理发"],
+    headache:    ["head(头) + ache(痛)","头痛"],
+    homeland:    ["home(家) + land(土地)","家的土地→祖国"],
+    honeymoon:   ["honey(蜜) + moon(月)","甜蜜的月亮→蜜月"],
+    horsepower:  ["horse(马) + power(力)","马的力量→马力"],
+    hourglass:   ["hour(小时) + glass(玻璃杯)","计算小时的玻璃杯→沙漏"],
+    housework:   ["house(屋子) + work(工作)","屋里做的工作→家务"],
+    landlord:    ["land(土地) + lord(主人)","土地的主人→地主"],
+    lighthouse:  ["light(光) + house(屋子)","发光的房子→灯塔"],
+    mailbox:     ["mail(邮件) + box(盒子)","邮件盒子→邮箱"],
+    meatball:    ["meat(肉) + ball(球)","肉做的球→肉丸"],
+    mushroom:    ["mush(软泥) + room(房间)","软泥里冒出的房子→蘑菇"],
+    nightgown:   ["night(夜晚) + gown(长袍)","夜晚穿的长袍→睡袍"],
+    password:    ["pass(通过) + word(字)","通过需要的字→密码"],
+    pineapple:   ["pine(松树) + apple(苹果)","像松树的苹果→菠萝"],
+    playground:  ["play(玩) + ground(地面)","玩的地面→操场"],
+    popcorn:     ["pop(爆) + corn(玉米)","爆开的玉米→爆米花"],
+    railway:     ["rail(铁轨) + way(路)","铁轨的路→铁路"],
+    sandwich:    ["sand(沙子) + wich(巫婆)","沙子被巫婆做成→三明治"],
+    seafood:     ["sea(海) + food(食物)","海里的食物→海鲜"],
+    seashell:    ["sea(海) + shell(壳)","海里的壳→贝壳"],
+    seashore:    ["sea(海) + shore(岸)","海的岸→海岸"],
+    skyscraper:  ["sky(天) + scraper(刮)","刮到天→摩天大楼"],
+    snowball:    ["snow(雪) + ball(球)","雪做的球→雪球"],
+    spaceship:   ["space(太空) + ship(船)","太空里的船→宇宙飞船"],
+    stepmother:  ["step(继) + mother(妈妈)","继母→后妈"],
+    stopwatch:   ["stop(停) + watch(手表)","能停的手表→秒表"],
+    sunlight:    ["sun(太阳) + light(光)","太阳的光→阳光"],
+    sunglasses:  ["sun(太阳) + glasses(眼镜)","挡太阳的眼镜→墨镜"],
+    swimsuit:    ["swim(游泳) + suit(套装)","游泳的套装→泳衣"],
+    teacup:      ["tea(茶) + cup(杯)","茶杯"],
+    teammate:    ["team(队) + mate(队友)","队友"],
+    textbook:    ["text(课文) + book(书)","课文组成的书→教科书"],
+    thunderstorm:["thunder(雷) + storm(暴风雨)","雷暴风雨→雷暴"],
+    timesaver:   ["time(时间) + saver(节省者)","节省时间的→省时器"],
+    typewriter:  ["type(打字) + writer(者)","打字的机器→打字机"],
+    videotape:   ["video(视频) + tape(带)","视频带→录像带"],
+    wardrobe:    ["ward(保护) + robe(长袍)","保护长袍的→衣柜"],
+    washroom:    ["wash(洗) + room(房间)","洗的房间→洗手间"],
+    watchtower:  ["watch(观看) + tower(塔)","观看的塔→瞭望塔"],
+    windmill:    ["wind(风) + mill(磨坊)","风驱动的磨坊→风车"],
+    hometown:    ["home(家) + town(城镇)","家的城镇→家乡"],
+    anything:    ["any(任何) + thing(事情)","任何事情"],
+    everyone:    ["every(每个) + one(人)","每个人"]
+};
+
+const AFFIX_WORDS = {
+    seat:      ["sea(海) + t(伞)","海边太阳伞下面有座位"],
+    bright:    ["b(笔) + right(右边)","笔在右边发出明亮的光"],
+    star:      ["st(石头) + ar(爱人)","石头上坐着爱人看星星"],
+    scary:     ["s(蛇) + car(汽车) + y(衣叉)","蛇在汽车上拿衣叉，好可怕"],
+    brush:     ["b(笔) + rush(冲)","笔冲刺→刷子刷刷刷"],
+    scarf:     ["s(蛇) + car(汽车) + f(斧头)","蛇在汽车上拿斧头砍围巾"],
+    smart:     ["sm + art(艺术)","微笑+艺术→聪明人懂艺术"],
+    begin:     ["be(是) + gin(杜松子酒)","开始喝酒"],
+    become:    ["be(是) + come(来)","变成→是+来了"],
+    alarm:     ["a(苹果) + larm","苹果发出警报"],
+    cheer:     ["che(车) + er(人)","车里的人在欢呼"],
+    clock:     ["c(月亮) + lock(锁)","月亮锁在钟上"],
+    dragon:    ["drag(拖) + on(上)","拖着长长的身体→龙"],
+    fresh:     ["fr(夫人) + e(鹅) + sh(双头蛇)","夫人和鹅抓了双头蛇，非常新鲜"],
+    guide:     ["gui(龟) + de(的)","指导乌龟跳舞"],
+    square:    ["squ(神曲) + are(是)","广场上到处放神曲"],
+    stomach:   ["sto(石头) + ma(妈妈) + ch(吃)","石头被妈妈吃了，胃很难受"],
+    bridge:    ["b(笔) + ridge(山脊)","笔在山脊上画了一座桥"],
+    kitchen:   ["kit(工具箱) + chen(陈)","工具箱放在陈家的厨房里"],
+    strange:   ["st(石头) + range(范围)","石头出现在不该出现的范围里，很奇怪"],
+    sweater:   ["sweat(汗) + er(人)","出汗的人穿毛衣"],
+    tower:     ["tow(拖) + er(人)","拖人上塔"],
+    village:   ["villa(别墅) + ge(哥)","别墅里哥哥住在村庄"],
+    window:    ["wind(风) + ow(哦)","风哦！窗户！"],
+    yellow:    ["yell(喊) + ow(哦)","喊哦！黄色警示"],
+    island:    ["is(是) + land(土地)","是土地→岛屿"],
+    kingdom:   ["king(国王) + dom(领域)","国王的领域→王国"],
+    market:    ["mark(标记) + et","做标记的地方→市场"],
+    monkey:    ["mon(月亮) + key(钥匙)","月亮上的钥匙被猴子拿着"],
+    pocket:    ["pock(痘) + et(小)","小痘在口袋里"],
+    rabbit:    ["rab + bit(一点)","兔子一点点吃"],
+    silver:    ["sil + ver","银色"],
+    ticket:    ["tick(滴答) + et(小)","滴答小票→入场券"],
+    wallet:    ["wall(墙) + et(小)","墙上小钱夹"],
+    breakfast: ["break(打破) + fast(快)","打破快速的→早餐"],
+    chopstick: ["chop(砍) + stick(棍)","砍断的棍子→筷子"],
+    expensive: ["ex(前) + pen(笔) + sive","以前的笔很贵"],
+    handsome:  ["hand(手) + some(一些)","手有一些→英俊的手"],
+    internet:  ["inter(之间) + net(网)","之间联网→互联网"],
+    photograph:["photo(照片) + graph(图)","照片图→摄影"],
+    television:["tele(远) + vision(视觉)","远方视觉→电视"],
+    airplane:  ["air(空气) + plane(飞机)","空气里的飞机"],
+    bookshelf: ["book(书) + shelf(架子)","书的架子→书架"],
+    earphone:  ["ear(耳朵) + phone(电话)","耳朵的电话→耳机"],
+    suitcase:  ["suit(套装) + case(箱)","套装箱→行李箱"],
+    cowboy:    ["cow(牛) + boy(男孩)","牛的男孩→牛仔"],
+    godmother: ["god(神) + mother(妈妈)","神的妈妈→教母"],
+    grandson:  ["grand(大) + son(儿子)","大的儿子→孙子"],
+    headmaster:["head(头) + master(主人)","头的主人→校长"],
+    policeman: ["police(警察) + man(人)","警察人→男警察"]
+};
+
+const PHONIC_WORDS = {
+    change:    ["chang(常) + e(鹅)","常吃鹅肉，改变体质"],
+    cheap:     ["che(车) + ap(阿婆)","阿婆坐的车，票价很便宜"],
+    language:  ["lang(浪) + gua(瓜) + ge(哥)","卖浪瓜的哥哥，语言很厉害"],
+    dance:     ["dan(蛋) + ce(测)","鸡蛋在测试跳舞"],
+    sing:      ["s(蛇) + ing(鹰)","蛇和鹰在唱歌"],
+    pale:      ["pa(怕) + le(了)","害怕了，脸色苍白"],
+    ambulance: ["谐音: 俺不能死","俺不能死，快叫救护车！"],
+    hate:      ["谐音: 黑他","讨厌一个人就在网上黑他"],
+    shadow:    ["谐音: 啥都没有","影子里啥都没有"],
+    pause:     ["谐音: 跑死","快跑死了，暂停一下"],
+    ambition:  ["谐音: 俺必胜","俺必胜，这就是我的目标"],
+    strong:    ["谐音: 死壮","死壮死壮的→很强壮"],
+    cake:      ["ca(擦) + ke(渴)","擦完地板口渴了，吃块蛋糕"],
+    rice:      ["ri(日) + ce(测)","太阳下测试米饭熟了没"],
+    nose:      ["谐音: 鼻子","没有蛇在鼻子上"],
+    police:    ["po(婆) + lice","婆婆在抓小偷，比警察还厉害"],
+    machine:   ["ma(妈) + chine","妈妈在操作机器"],
+    hospital:  ["ho(猴) + spital","猴子生病去医院"],
+    elephant:  ["ele(饿了) + phant","饿了的大象找番特吃"],
+    danger:    ["dang(当) + er(儿)","当心！有危险！"],
+    banana:    ["ba(爸) + na(拿) + na(拿)","爸爸拿了一根香蕉"],
+    chicken:   ["chi(吃) + ken(肯)","吃鸡肯吃→鸡肉"],
+    holiday:   ["ho(好) + li(丽) + day(天)","好美丽的一天→假期"],
+    tomorrow:  ["to(去) + mo(摸) + rrow","去摸一摸明天"],
+    vegetable: ["vege + table(桌子)","蔬菜在桌子上"],
+    panda:     ["pan(盼) + da(大)","盼望着大熊猫"],
+    tiger:     ["ti(踢) + ger(哥)","踢哥哥的老虎"],
+    student:   ["stu(师徒) + dent","师徒都是学生"],
+    teacher:   ["tea(茶) + cher","喝茶的老师"],
+    father:    ["fa(发) + ther","发爸爸"],
+    mother:    ["mo(摸) + ther","摸妈妈"],
+    sister:    ["sis + ter","姐妹"],
+    brother:   ["bro + ther","兄弟"],
+    beautiful: ["beau + ti(体) + ful(满)","体态美丽的"],
+    delicious: ["de(德) + li(丽) + cious","德国美丽的→美味的"],
+    wonderful: ["won(赢) + der + ful(满)","赢了充满精彩的"],
+    interesting:["inter(之间) + est + ing","有趣的在二者之间"],
+    different: ["diff(不同) + er + ent","不同的"],
+    important: ["im(进口) + port(运) + ant(蚂蚁)","进口运蚂蚁→重要的"],
+    minute:    ["min(小) + ute","小的一会儿→分钟"],
+    second:    ["se + cond","第二秒"],
+    number:    ["numb(麻木) + er","麻木的人记数字"],
+    animal:    ["ani + mal","动物"],
+    family:    ["fa(发) + mi(米) + ly","发米的家人"]
+};
+
+const LETTER_CODE_WORDS = {
+    cat:   ["c(月亮) + a(苹果) + t(伞)","月光下苹果旁边伞下面有一只猫"],
+    dog:   ["d(笛子) + o(鸡蛋) + g(鸽子)","笛子和鸡蛋被鸽子抢走，狗去追"],
+    pig:   ["pi(皮) + g(鸽子)","皮球被鸽子叼给猪"],
+    chess: ["che(车) + ss(两个美女)","车里两个美女在下国际象棋"],
+    boom:  ["boo(像600) + m(麦当劳)","这条街上开了600家麦当劳，好繁荣"],
+    gloomy:["g(鸽子) + loo(像100) + my(我的)","鸽子100天没见我的忧郁表情"],
+    sheep: ["sh(双头蛇) + e(鹅) + e(鹅) + p(皮球)","双头蛇和两只鹅在皮球旁边，变成羊"],
+    boat:  ["b(笔) + o(鸡蛋) + a(苹果) + t(伞)","笔在鸡蛋旁、苹果下、伞旁边画小船"],
+    glass: ["g(鸽子) + l(棍子) + a(苹果) + s(蛇) + s(蛇)","鸽子拿棍子、苹果前面两条蛇变成玻璃杯"],
+    bell:  ["b(笔) + e(鹅) + l(棍子) + l(棍子)","笔和鹅用两根棍子敲铃铛"],
+    house: ["h(椅子) + o(鸡蛋) + u(水杯) + s(蛇) + e(鹅)","椅子鸡蛋水杯蛇鹅→房子"],
+    door:  ["d(笛子) + o(鸡蛋) + o(鸡蛋) + r(小草)","笛子和两个鸡蛋在小草旁→门"],
+    deer:  ["d(笛子) + e(鹅) + e(鹅) + r(小草)","笛子和两只鹅在小草旁→小鹿"],
+    pool:  ["p(皮球) + o(鸡蛋) + o(鸡蛋) + l(棍子)","皮球两个鸡蛋棍子→水池"],
+    ten:   ["t(伞) + e(鹅) + n(门)","伞上鹅飞进门→十"],
+    camp:  ["c(月亮) + a(苹果) + m(麦当劳) + p(皮球)","月亮下苹果旁麦当劳里玩皮球→露营"],
+    hear:  ["h(椅子) + ear(耳朵)","坐在椅子上用耳朵听"],
+    heart: ["h(椅子) + ear(耳朵) + t(伞)","坐在椅子上听伞下面的心跳声"],
+    chair: ["c(月亮) + h(椅子) + a(苹果) + i(蜡烛) + r(小草)","月亮下的椅子苹果蜡烛→椅子"],
+    good:  ["g(鸽子) + o(鸡蛋) + o(鸡蛋) + d(笛子)","鸽子两个鸡蛋笛子→好"],
+    book:  ["b(笔) + o(鸡蛋) + o(鸡蛋) + k(机关枪)","笔和两个鸡蛋在机关枪旁→书"],
+    look:  ["l(棍子) + o(鸡蛋) + o(鸡蛋) + k(机关枪)","棍子和两个鸡蛋瞄准机关枪→看"],
+    food:  ["f(斧头) + o(鸡蛋) + o(鸡蛋) + d(笛子)","斧头两个鸡蛋笛子→食物"],
+    foot:  ["f(斧头) + o(鸡蛋) + o(鸡蛋) + t(伞)","斧头和两个鸡蛋在伞旁边→脚"],
+    fish:  ["f(斧头) + i(蜡烛) + s(蛇) + h(椅子)","斧头蜡烛蛇在椅子旁→鱼"],
+    bird:  ["b(笔) + i(蜡烛) + r(小草) + d(笛子)","笔蜡烛小草笛子→小鸟"],
+    tree:  ["t(伞) + r(小草) + e(鹅) + e(鹅)","伞下小草两只鹅→树"],
+    apple: ["a(苹果) + p(皮球) + p(皮球) + l(棍子) + e(鹅)","苹果皮球皮球棍子鹅→苹果"],
+    orange:["o(鸡蛋) + r(小草) + a(苹果) + n(门) + ge(哥)","鸡蛋小草苹果门哥哥→橙子"],
+    purple:["p(皮球) + u(水杯) + r(小草) + p(皮球) + le(乐)","皮球水杯小草皮球乐→紫色"],
+    happy: ["h(椅子) + a(苹果) + p(皮球) + p(皮球) + y(衣叉)","椅子上苹果两个皮球衣叉→开心"],
+    hello: ["h(椅子) + e(鹅) + l(棍子) + l(棍子) + o(鸡蛋)","椅子鹅两根棍子鸡蛋→你好"],
+    pencil:["pen(笔) + ci(刺) + l(棍子)","铅笔刺棍子→铅笔"],
+    ruler: ["ru(入) + l(棍子) + er(人)","入棍子人→尺子"],
+    table: ["t(伞) + able(能)","伞能当桌子"],
+    plane: ["p(皮球) + l(棍子) + a(苹果) + n(门) + e(鹅)","皮球棍子苹果门鹅→飞机"]
+};
+
+const PALACE_SCENES = [
+    {name:"身体桩记忆法", desc:"用12个身体部位当挂钩，按顺序把要记的内容挂上去",
+     stations:["头发","眼睛","耳朵","鼻子","嘴巴","肩膀","手掌","手腕","肚子","屁股","小腿","双脚"]},
+    {name:"上学路线记忆法", desc:"用上学路线上的固定地点当挂钩",
+     stations:["家门口","电梯","小区门口","公交站","学校门口","教室门","课桌","书包"]},
+    {name:"卧室家具记忆法", desc:"用卧室里的固定家具当挂钩",
+     stations:["床","床头柜","台灯","书桌","椅子","衣柜","窗户","书架"]}
+];
+
+const PREFIXES = ["un","re","pre","dis","mis","in","im","ex","out","over","under","super","mini","micro","auto","tele","inter","trans"];
+const SUFFIXES = ["tion","ment","ness","ful","less","able","ous","ive","ance","er","est","ing","ed","ly","al","en","y","ist","ism","ty"];
+
+// ============================================================
+// 辅助函数
+// ============================================================
+function parseSplit(str) {
+    const parts = [];
+    const segs = str.split(/\s*\+\s*/);
+    for (const seg of segs) {
+        const m = seg.match(/^(.+?)\((.+?)\)$/);
+        if (m) parts.push({part:m[1], meaning:m[2]});
+        else parts.push({part:seg, meaning:seg});
+    }
+    return parts;
+}
+
+function trySplitLetterCombo(w) {
+    const parts = [];
+    let i = 0;
+    while (i < w.length) {
+        let found = false;
+        if (i + 3 <= w.length) {
+            const s3 = w.substring(i, i+3);
+            if (LETTER_COMBO_CODE[s3]) { parts.push({part:s3, meaning:LETTER_COMBO_CODE[s3]}); i+=3; found=true; }
+        }
+        if (!found && i + 2 <= w.length) {
+            const s2 = w.substring(i, i+2);
+            if (LETTER_COMBO_CODE[s2]) { parts.push({part:s2, meaning:LETTER_COMBO_CODE[s2]}); i+=2; found=true; }
+        }
+        if (!found) {
+            const ch = w[i];
+            if (LETTER_CODE[ch]) parts.push({part:ch, meaning:ch.toUpperCase()+"="+LETTER_CODE[ch]});
+            else parts.push({part:ch, meaning:ch});
+            i++;
+        }
+    }
+    return parts;
+}
+
+// ============================================================
+// 核心分析引擎
+// ============================================================
+function analyze(w) {
+    const results = [];
+
+    // 1. 拼图法
+    if (COMPOUND_WORDS[w]) {
+        const [splitStr, story] = COMPOUND_WORDS[w];
+        const parts = parseSplit(splitStr);
+        results.push({method:"拼图法", label:"拼图法（熟悉+熟悉）", split_detail:parts, story,
+            mnemonic:"拆成认识的小词："+splitStr+" → "+w, score:95});
+    } else {
+        let remaining = w;
+        let pfParts = [];
+        for (const pfx of [...PREFIXES].sort((a,b)=>b.length-a.length)) {
+            if (remaining.startsWith(pfx) && remaining.length > pfx.length+1) {
+                pfParts.push({part:pfx, meaning:"前缀("+pfx+")"});
+                remaining = remaining.substring(pfx.length);
+                break;
+            }
+        }
+        if (pfParts.length && remaining) {
+            pfParts.push({part:remaining, meaning:"词根("+remaining+")"});
+            const s = pfParts.map(p=>p.part+"("+p.meaning+")").join(" + ");
+            results.push({method:"拼图法", label:"拼图法（前缀+词根）", split_detail:pfParts,
+                story:"前缀"+pfParts[0].part+"加上词根"+pfParts[1].part+"组成"+w,
+                mnemonic:"拆："+s+" → "+w, score:65});
+        }
+    }
+
+    // 2. 搭积木法
+    if (AFFIX_WORDS[w]) {
+        const [splitStr, story] = AFFIX_WORDS[w];
+        const parts = parseSplit(splitStr);
+        results.push({method:"搭积木法", label:"搭积木法（熟词+字母）", split_detail:parts, story,
+            mnemonic:"熟悉+陌生："+splitStr+" → "+w, score:90});
+    } else {
+        for (const end of [...SUFFIXES].sort((a,b)=>b.length-a.length)) {
+            if (w.endsWith(end) && w.length > end.length+1) {
+                const base = w.substring(0, w.length-end.length);
+                const parts = [{part:base, meaning:"主体("+base+")"},{part:end, meaning:"后缀("+end+")"}];
+                results.push({method:"搭积木法", label:"搭积木法（词干+后缀）", split_detail:parts,
+                    story:base+"加上后缀"+end+"，搭成了"+w, mnemonic:"搭积木："+base+"(主体) + "+end+"(后缀) → "+w, score:55});
+                break;
+            }
+        }
+    }
+
+    // 3. 拼音/谐音法
+    if (PHONIC_WORDS[w]) {
+        const [splitStr, story] = PHONIC_WORDS[w];
+        let parts;
+        if (splitStr.includes("谐音")) {
+            parts = [{part:w, meaning:splitStr}];
+        } else {
+            parts = parseSplit(splitStr);
+        }
+        results.push({method:"拼音/谐音法", label:"拼音/谐音法（中文搭桥）", split_detail:parts, story,
+            mnemonic:"用中文记住："+splitStr+" → "+w, score:85});
+    } else {
+        const py = w.match(/[a-z]{2,3}/g);
+        if (py && py.length >= 2 && w.length <= 10) {
+            const parts = py.map(p=>({part:p, meaning:"拼音("+p+")"}));
+            results.push({method:"拼音/谐音法", label:"拼音/谐音法（拼音切分）", split_detail:parts,
+                story:py.join(" + ")+" → 用拼音拼读记住 "+w,
+                mnemonic:"拼音切分："+py.join(" + ")+" → "+w, score:50});
+        }
+    }
+
+    // 4. 字母编码法
+    if (LETTER_CODE_WORDS[w]) {
+        const [splitStr, story] = LETTER_CODE_WORDS[w];
+        const parts = parseSplit(splitStr);
+        results.push({method:"字母编码法", label:"字母编码法（字母变图像）", split_detail:parts, story,
+            mnemonic:"每个字母变图像："+splitStr+" → 综合记忆 "+w, score:88});
+    } else {
+        const comboParts = trySplitLetterCombo(w);
+        if (comboParts.length) {
+            const partsStr = comboParts.map(p=>p.part+"("+p.meaning+")").join(" + ");
+            results.push({method:"字母编码法", label:"字母编码法（字母变图像）", split_detail:comboParts,
+                story:"逐个想象："+partsStr+"，在脑中放动画，记住 "+w,
+                mnemonic:comboParts.map(p=>p.part).join(" + ")+" → "+w,
+                score: w.length <= 6 ? 70 : 55});
+        }
+    }
+
+    // 5. 记忆宫殿法
+    const si = w.length <= 5 ? 0 : (w.length <= 8 ? 1 : 2);
+    const scene = PALACE_SCENES[si];
+    const letters = w.split("");
+    const stations = scene.stations;
+    const splitParts = [];
+    const storyLines = [];
+    for (let i=0; i<letters.length; i++) {
+        const ch = letters[i];
+        const station = stations[i % stations.length];
+        const code = LETTER_CODE[ch.toLowerCase()] || ch;
+        splitParts.push({part:ch, meaning:station+"→"+code});
+        storyLines.push("第"+(i+1)+"步：走到【"+station+"】，看到"+code+"（字母"+ch.toUpperCase()+"）");
+    }
+    const story = storyLines.join("；");
+    const mnemParts = letters.map(ch=>ch.toUpperCase()+"("+(LETTER_CODE[ch.toLowerCase()]||ch)+")").join(" → ");
+    results.push({method:"记忆宫殿法", label:"记忆宫殿法（"+scene.name+"）", split_detail:splitParts,
+        story:"在"+scene.name+"中按顺序放置字母图像："+story,
+        mnemonic:"走进"+scene.name+"，依次看到："+mnemParts+" → 记住 "+w,
+        score: w.length <= 8 ? 75 : 60});
+
+    // 去重 + 排序
+    const seen = new Set();
+    const deduped = [];
+    for (const r of results) {
+        if (!seen.has(r.method)) { seen.add(r.method); deduped.push(r); }
+    }
+    deduped.sort((a,b)=>b.score-a.score);
+    return { word:w, all:deduped, best:deduped[0]||null };
+}
+
+// ============================================================
+// UI 状态与渲染
+// ============================================================
+let curResults = null;
+let curIndex = 0;
+
+const methodMeta = {
+    "拼图法":    {badgeClass:"badge-compound", icon:"🧩"},
+    "搭积木法":  {badgeClass:"badge-affix", icon:"🧱"},
+    "拼音/谐音法":{badgeClass:"badge-phonic", icon:"🎵"},
+    "字母编码法":{badgeClass:"badge-letter_code", icon:"🔤"},
+    "记忆宫殿法":{badgeClass:"badge-palace", icon:"🏛️"}
+};
+
+const $ = id=>document.getElementById(id);
+
+$("wordInput").addEventListener("keydown", e=>{ if(e.key==="Enter") analyzeWord(); });
+
+function quick(w) { $("wordInput").value=w; analyzeWord(); }
+
+function analyzeWord() {
+    const inp = $("wordInput");
+    const w = inp.value.trim();
+    if (!w) return showError("请输入一个英文单词~");
+    if (!/^[a-zA-Z]+$/.test(w)) return showError("请输入纯英文字母组成的单词~");
+    if (w.length>30) return showError("单词太长，请输入30个字母以内的单词~");
+
+    hideError();
+    $("emptyState").style.display="none";
+    $("resultsSection").classList.remove("active");
+    $("loading").classList.add("active");
+
+    setTimeout(()=>{
+        curResults = analyze(w);
+        curIndex = 0;
+        $("loading").classList.remove("active");
+        $("resultsSection").classList.add("active");
+        $("resultWord").textContent = curResults.word;
+        renderSwitcher();
+        renderCard(0);
+    }, 200);
+}
+
+function renderSwitcher() {
+    const all = curResults.all;
+    const bestMethod = curResults.best ? curResults.best.method : null;
+    const switcher = $("methodSwitcher");
+    switcher.innerHTML = "";
+    const seen = new Set();
+    const unique = [];
+    const idxMap = {};
+    all.forEach((r,i)=>{ if(!seen.has(r.method)){ seen.add(r.method); unique.push(r); idxMap[r.method]=i; }});
+    unique.forEach(r=>{
+        const btn = document.createElement("button");
+        btn.className = "method-btn";
+        const meta = methodMeta[r.method]||{icon:"📚"};
+        let label = r.label||r.method;
+        if (label.length>12) label=r.method;
+        btn.textContent = meta.icon+" "+label;
+        if (r.method===bestMethod) btn.classList.add("best");
+        btn.onclick = ()=>{ curIndex=idxMap[r.method]; updateSwitcherActive(); renderCard(curIndex); $("resultCard").scrollIntoView({behavior:"smooth",block:"start"}); };
+        switcher.appendChild(btn);
+    });
+    updateSwitcherActive();
+}
+
+function updateSwitcherActive() {
+    const result = curResults.all[curIndex];
+    document.querySelectorAll(".method-switcher .method-btn").forEach(btn=>{
+        btn.classList.toggle("active", btn.textContent.includes(result.method));
+    });
+}
+
+function renderCard(idx) {
+    const r = curResults.all[idx];
+    const isBest = (curResults.best && r===curResults.best) || (curResults.best && r.method===curResults.best.method && idx===0);
+    const meta = methodMeta[r.method]||{badgeClass:"badge-compound", icon:"📚"};
+    const card = $("resultCard");
+
+    let splitHtml = "";
+    if (r.split_detail && r.split_detail.length) {
+        splitHtml = '<div class="split-display">';
+        r.split_detail.forEach((p,i)=>{
+            if (i>0) splitHtml += '<span class="split-plus">+</span>';
+            splitHtml += '<span class="split-part">'+p.part+' <small style="color:#888;font-size:12px;">('+p.meaning+')</small></span>';
+        });
+        splitHtml += '<span class="split-equals">=</span>';
+        splitHtml += '<span class="split-part" style="border-style:solid;border-color:var(--primary);background:#FFF5F5;">'+curResults.word+'</span>';
+        splitHtml += '</div>';
+    }
+
+    let detailHtml = "";
+    if (r.split_detail && r.split_detail.length && (r.method==="字母编码法"||r.method==="记忆宫殿法")) {
+        detailHtml = '<div class="detail-list">';
+        r.split_detail.forEach(d=>{
+            detailHtml += '<span class="detail-item"><span class="letter-key">'+d.part.toUpperCase()+'</span> '+(r.method==="字母编码法"?"=":"→")+' <span class="letter-val">'+d.meaning+'</span></span>';
+        });
+        detailHtml += '</div>';
+    }
+
+    card.innerHTML =
+        '<div class="result-card'+(isBest?" best-card":"")+'">'+
+        '<span class="method-badge '+meta.badgeClass+'">'+meta.icon+' '+(r.label||r.method)+'</span>'+
+        (isBest?'<span style="display:inline-block;background:var(--primary);color:white;padding:3px 12px;border-radius:10px;font-size:11px;font-weight:700;margin-left:6px;">⭐ 最佳推荐</span>':'')+
+        splitHtml+detailHtml+
+        '<div class="story-box"><h4>📖 记忆画面</h4><p>'+r.story+'</p></div>'+
+        '<div class="mnemonic-box"><h4>🗣️ 记忆口诀</h4><p>'+r.mnemonic+'</p></div>'+
+        '</div>';
+}
+
+function showError(msg) {
+    const el = $("errorMsg");
+    el.textContent = msg;
+    el.style.display = "block";
+    setTimeout(()=>{el.style.display="none"}, 4000);
+}
+function hideError() { $("errorMsg").style.display="none"; }
+
+// 页面加载时自动聚焦
+$("wordInput").focus();
+</script>
+</body>
+</html>
